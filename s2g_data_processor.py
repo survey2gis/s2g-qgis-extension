@@ -301,7 +301,8 @@ class S2gDataProcessor:
         if not self.binaries_url.lower().startswith(("https://", "http://")):
             raise ValueError("Binaries URL must use http(s) scheme")
 
-        with urllib.request.urlopen(self.binaries_url) as response:
+        # Bandit B310: scheme restricted to http(s) above
+        with urllib.request.urlopen(self.binaries_url) as response:  # nosec B310
             with open(zip_path, "wb") as file:
                 file.write(response.read())
 

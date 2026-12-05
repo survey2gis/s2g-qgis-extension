@@ -165,6 +165,8 @@ zip:
 		-x "$(PLUGINNAME)/_alias.txt" \
 		-x "$(PLUGINNAME)/.gitignore" \
 		-x "$(PLUGINNAME)/command_history.txt" \
+		-x "$(PLUGINNAME)/test/*" \
+		-x "*.DS_Store" \
 		-x "$(PLUGINNAME)/survey2gis/*"
 
 zip-bin:
@@ -182,7 +184,9 @@ zip-bin:
 		-x "$(PLUGINNAME)/__pycache__/*" \
 		-x "$(PLUGINNAME)/_alias.txt" \
 		-x "$(PLUGINNAME)/.gitignore" \
-		-x "$(PLUGINNAME)/command_history.txt"
+		-x "$(PLUGINNAME)/command_history.txt" \
+		-x "$(PLUGINNAME)/test/*" \
+		-x "*.DS_Store"
 
 package: compile
 	# Create a zip package of the plugin named $(PLUGINNAME).zip.

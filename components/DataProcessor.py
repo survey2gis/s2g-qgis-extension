@@ -1,3 +1,4 @@
+import contextlib
 import os
 from qgis.PyQt import QtWidgets, uic, QtCore
 from qgis.core import QgsProject, QgsVectorLayer
@@ -412,11 +413,12 @@ class DataProcessor:
             if not self.process.waitForStarted(5000):
                 self.timeout_timer.stop()
                 # Avoid double-handling via finished/errorOccurred signals.
-                try:
+                # disconnect() raises if the slot is not (or no longer)
+                # connected; that is harmless here.
+                with contextlib.suppress(Exception):
                     self.process.finished.disconnect(self.handle_process_finished_sequential)
+                with contextlib.suppress(Exception):
                     self.process.errorOccurred.disconnect(self.handle_process_error)
-                except Exception:
-                    pass
                 self.logger.log_message(
                     f"Process failed to start: {program} "
                     f"({self.process.errorString()}). "
@@ -430,11 +432,10 @@ class DataProcessor:
 
     def handle_process_error(self, error):
         """Report QProcess errors (failed start, crash, etc.) right away."""
-        try:
+        # The timer may already be gone (e.g. deleted C++ object); ignore.
+        with contextlib.suppress(Exception):
             if self.timeout_timer:
                 self.timeout_timer.stop()
-        except Exception:
-            pass
         error_string = self.process.errorString() if self.process else str(error)
         self.logger.log_message(
             f"survey2gis process error: {error_string}",
@@ -1012,9 +1013,10 @@ class DataProcessor:
     def update_svg_paths_in_qml(self, qml_file, svg_dir):
         """Update SVG paths in QML content to use absolute paths."""
         try:
-            import xml.etree.ElementTree as ET  # nosec B405: parses only plugin-generated QML
+            # Bandit B405: parses only plugin-generated QML
+            import xml.etree.ElementTree as ET  # nosec B405
             
-            # Parse the QML file. nosec B314: the QML file is generated and
+            # Parse the QML file. Bandit B314: the QML file is generated and
             # controlled by this plugin, not untrusted external input.
             tree = ET.parse(qml_file)  # nosec B314
             root = tree.getroot()

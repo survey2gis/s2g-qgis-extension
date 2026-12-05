@@ -99,7 +99,7 @@ class LogTab:
 
             lines = []
             lines.append(f"{'='*3}")
-            lines.append("<b>survey2gis binary diagnostics</b>")
+            lines.append("survey2gis binary diagnostics")
             lines.append(f"System:        {info['system']} ({info['architecture']})")
             lines.append(f"Binary path:   {info['path']}")
             lines.append(f"Exists:        {info['exists']}")
@@ -157,7 +157,7 @@ class LogTab:
 
             lines = []
             lines.append(f"{'='*3}")
-            lines.append("<b>survey2gis test run (--help)</b>")
+            lines.append("survey2gis test run (--help)")
             lines.append(f"Binary path:   {binary_path}")
             lines.append(f"Launched:      {result['launched']}")
             if result["returncode"] is not None:

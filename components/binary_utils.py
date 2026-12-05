@@ -10,7 +10,9 @@ apart again.
 
 import os
 import platform
-import subprocess
+import shutil
+# Bandit B404: only fixed, argument-list commands without shell
+import subprocess  # nosec B404
 
 
 def resolve_binary_path(base_path, global_override=None):
@@ -159,10 +161,17 @@ def make_binary_executable(binary_path):
         except OSError as error:
             # Fall back to PowerShell Unblock-File.
             try:
-                subprocess.run(
+                powershell = shutil.which("powershell") or shutil.which("pwsh")
+                if not powershell:
+                    raise FileNotFoundError("PowerShell executable not found")
+                # Escape single quotes for a PowerShell single-quoted literal
+                # so the path can never break out of the string.
+                ps_path = binary_path.replace("'", "''")
+                # Bandit B603: absolute exe path, no shell, escaped literal
+                subprocess.run(  # nosec B603
                     [
-                        "powershell", "-NoProfile", "-Command",
-                        f"Unblock-File -LiteralPath '{binary_path}'",
+                        powershell, "-NoProfile", "-Command",
+                        f"Unblock-File -LiteralPath '{ps_path}'",
                     ],
                     check=True,
                     capture_output=True,
@@ -190,16 +199,19 @@ def make_binary_executable(binary_path):
         # Without this the OS refuses to run a downloaded binary with
         # "cannot verify that survey2gis is free of malware".
         if system == "darwin":
+            xattr = shutil.which("xattr") or "/usr/bin/xattr"
             try:
-                subprocess.run(
-                    ["xattr", "-d", "com.apple.quarantine", binary_path],
+                # Bandit B603: absolute exe path, no shell, fixed args
+                subprocess.run(  # nosec B603
+                    [xattr, "-d", "com.apple.quarantine", binary_path],
                     capture_output=True,
                     timeout=15,
                 )
                 # xattr fails harmlessly if the attribute isn't set; that's fine.
                 msg += " (and cleared macOS quarantine flag if present)"
-            except Exception:  # noqa: BLE001
-                pass
+            except (OSError, subprocess.SubprocessError) as xattr_error:
+                # Not fatal: chmod already succeeded, just report it.
+                msg += f" (could not clear macOS quarantine flag: {xattr_error})"
 
         if os.access(binary_path, os.X_OK):
             return True, msg
@@ -228,7 +240,6 @@ def test_run_binary(binary_path, timeout=15):
     :returns: dict with keys: launched (bool), returncode, stdout, stderr,
               signal, message
     """
-    import subprocess
     import platform as _platform
 
     result = {
@@ -245,7 +256,8 @@ def test_run_binary(binary_path, timeout=15):
         return result
 
     try:
-        completed = subprocess.run(
+        # Bandit B603: runs the plugin's own bundled binary, no shell
+        completed = subprocess.run(  # nosec B603
             [binary_path, "--help"],
             capture_output=True,
             timeout=timeout,
